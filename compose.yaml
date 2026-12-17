@@ -1,0 +1,50 @@
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    options:
+      max-size: "10m"
+      max-file: "3"
+services:
+  db:
+    <<: *defaults
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: owner
+      POSTGRES_DB: polis_app
+      POSTGRES_PASSWORD: ${OWNER_PASS:?}
+      APP_PASS: ${APP_PASS:?}
+    volumes:
+      - pg:/var/lib/postgresql/data
+      - ./init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "owner", "-d", "polis_app"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  web:
+    <<: *defaults
+    build: .
+    volumes:
+      - private:/app/.local
+    ports:
+      - "127.0.0.1:18048:8000"
+    environment:
+      POLIS_KEY: ${APP_KEY:?}
+      POLIS_HTTPS: "1"
+      POLIS_ORIGIN: https://karpov.karpovprod.ru
+      POLIS_DATABASE_URL: postgresql+psycopg://polis_app:${APP_PASS:?}@db:5432/polis_app
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  migrate:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POLIS_DATABASE_URL: postgresql+psycopg://owner:${OWNER_PASS:?}@db:5432/polis_app
+      POLIS_KEY: ${APP_KEY:?}
+    command: ["sh", "-ec", "alembic upgrade head && python -m app.grants"]
+volumes:
+  pg:
+  private:

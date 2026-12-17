@@ -1,0 +1,17 @@
+[project]
+name = "polis"
+version = "1.0.0"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+ "fastapi>=0.120", "uvicorn>=0.38", "sqlalchemy>=2.0",
+ "psycopg[binary]>=3.2", "argon2-cffi>=25", "cryptography>=46",
+ "email-validator>=2.2", "pillow>=12", "pypdf>=6", "alembic>=1.17"
+]
+[dependency-groups]
+dev = ["pytest>=9", "httpx>=0.28", "ruff>=0.14"]
+
+[tool.ruff]
+line-length = 100
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
