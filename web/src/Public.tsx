@@ -44,14 +44,6 @@ export function Calculator({
     quote.product_id === product.id &&
     quote.insured === insured &&
     quote.months === months;
-  const preview =
-    Math.round(
-      (insured *
-        Math.round(product.rate * 100) *
-        Math.round(product.risk * 100) *
-        months) /
-        120000,
-    ) / 100;
   return (
     <main className="public">
       <div className="intro">
@@ -63,6 +55,23 @@ export function Calculator({
       <div className="calculator">
         <section className="card catalog">
           <h2>Страховые услуги</h2>
+          <label className="product-picker">
+            Страховая услуга
+            <select
+              value={product.id}
+              onChange={(e) => {
+                select(Number(e.target.value));
+                result(undefined);
+              }}
+            >
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+            <small>{product.description}</small>
+          </label>
           <div className="choices">
             {products.map((p) => {
               const Icon = icons[p.icon] ?? ShieldCheck;
@@ -168,11 +177,9 @@ export function Calculator({
           </div>
           <div className="price">
             <div>
-              <span>
-                {ready ? "Стоимость полиса" : "Предварительная стоимость"}
-              </span>
+              <span>Стоимость полиса</span>
               <strong aria-live="polite">
-                {valid ? money(ready ? quote.premium : preview) : "—"}
+                {ready ? money(quote.premium) : "—"}
               </strong>
               <small>
                 за {months} {months === 3 ? "месяца" : "месяцев"}
@@ -182,7 +189,11 @@ export function Calculator({
           </div>
           {action.error}
           <button className="primary wide" disabled={action.busy}>
-            {ready ? "Оформить полис" : "Рассчитать"}
+            {action.busy
+              ? "Проверяем тариф…"
+              : ready
+                ? "Оформить полис"
+                : "Рассчитать"}
             <ArrowRight />
           </button>
         </form>
